@@ -60,11 +60,11 @@
             "storeAs": "investmentType",
             "payload": {
                 "allowsMultiple": false,
-                "layout": "grid",
+                "layout": "List",
                 "persistInTimeline": true,
                 "choices": [
-                    { "id": "1", "title": "Llave",   "icon": "car.fill" },
-                    { "id": "2", "title": "Disponible",    "icon": "house.fill" },
+                    { "id": "1", "title": "Llave" },
+                    { "id": "2", "title": "Disponible"},
                 ]
             },
             "next": { "default": "summary" }
