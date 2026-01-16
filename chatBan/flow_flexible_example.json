@@ -1,0 +1,126 @@
+{
+  "start": "askInvestmentGoal",
+  "steps": [
+    {
+      "id": "askInvestmentGoal",
+      "type": "multipleChoice",
+      "systemMessage": "¿Cuál es tu proyecto?",
+      "storeAs": "investTarget",
+      "payload": {
+        "allowsMultiple": false,
+        "layout": "grid",
+        "persistInTimeline": true,
+        "choices": [
+          { "id": "00000000-0000-0000-0000-000000000101", "title": "Carro", "icon": "car.fill" },
+          { "id": "00000000-0000-0000-0000-000000000102", "title": "Casa", "icon": "house.fill" },
+          { "id": "00000000-0000-0000-0000-000000000103", "title": "Fondo", "icon": "chart.bar.fill" },
+          { "id": "00000000-0000-0000-0000-000000000104", "title": "Estudio", "icon": "book.fill" }
+        ]
+      },
+      "next": { "default": "askStartDate" }
+    },
+    {
+      "id": "askStartDate",
+      "type": "date",
+      "systemMessage": "¿Cuándo quieres cumplirlo?",
+      "storeAs": "startDate",
+      "payload": { "range": null },
+      "next": {
+        "conditionalKey": "isLongTermInvestment",
+        "onTrue": "dateResponseLongTerm",
+        "onFalse": "dateResponseShortTerm"
+      }
+    },
+    {
+      "id": "dateResponseLongTerm",
+      "type": "message",
+      "systemMessage": "Excelente, con más de un año tienes tiempo para aprovechar inversiones de mayor rendimiento.",
+      "next": { "default": "askAmount" }
+    },
+    {
+      "id": "dateResponseShortTerm",
+      "type": "message",
+      "systemMessage": "Para un plazo menor a un año, te recomendaremos opciones más líquidas.",
+      "next": { "default": "askAmount" }
+    },
+    {
+      "id": "askAmount",
+      "type": "textInput",
+      "systemMessage": "¿Qué monto aproximado necesitas para tu proyecto?",
+      "storeAs": "amount",
+      "payload": { "placeholder": "Monto", "keyboard": "numberPad" },
+      "next": {
+        "conditionalKey": "isHighValueInvestment",
+        "onTrue": "premiumOptions",
+        "onFalse": "standardOptions"
+      }
+    },
+    {
+      "id": "premiumOptions",
+      "type": "message",
+      "systemMessage": "Por el monto de tu inversión, tienes acceso a productos premium con asesoría especializada.",
+      "next": { "default": "riskMessage" }
+    },
+    {
+      "id": "standardOptions",
+      "type": "message",
+      "systemMessage": "Tenemos excelentes opciones para tu presupuesto.",
+      "next": { "default": "riskMessage" }
+    },
+    {
+      "id": "riskMessage",
+      "type": "message",
+      "systemMessage": "Rendimiento es la ganancia o pérdida que puedes obtener en una inversión.\nNivel de riesgo es la variación de ese rendimiento.\nLiquidez es la facilidad para tener tu dinero de vuelta.",
+      "next": { "default": "lastQuestionMessage" }
+    },
+    {
+      "id": "lastQuestionMessage",
+      "type": "message",
+      "systemMessage": "¡Vamos con la última pregunta!",
+      "next": {
+        "conditionalKey": "isLongTermInvestment",
+        "onTrue": "investmentTypeLongTerm",
+        "onFalse": "investmentTypeShortTerm"
+      }
+    },
+    {
+      "id": "investmentTypeLongTerm",
+      "type": "multipleChoice",
+      "systemMessage": "¿Cómo te gustaría mantener tu dinero invertido?",
+      "storeAs": "investmentType",
+      "payload": {
+        "allowsMultiple": false,
+        "layout": "list",
+        "persistInTimeline": true,
+        "choices": [
+          { "id": "00000000-0000-0000-0000-000000000201", "title": "Llave (sin movimientos hasta el final)" },
+          { "id": "00000000-0000-0000-0000-000000000202", "title": "Disponible (puedo retirar cuando quiera)" },
+          { "id": "00000000-0000-0000-0000-000000000203", "title": "Flexible (retiros parciales permitidos)" }
+        ]
+      },
+      "next": { "default": "summary" }
+    },
+    {
+      "id": "investmentTypeShortTerm",
+      "type": "multipleChoice",
+      "systemMessage": "¿Cómo te gustaría mantener tu dinero invertido?",
+      "storeAs": "investmentType",
+      "payload": {
+        "allowsMultiple": false,
+        "layout": "list",
+        "persistInTimeline": true,
+        "choices": [
+          { "id": "00000000-0000-0000-0000-000000000301", "title": "Llave (sin movimientos hasta el final)" },
+          { "id": "00000000-0000-0000-0000-000000000302", "title": "Disponible (puedo retirar cuando quiera)" }
+        ]
+      },
+      "next": { "default": "summary" }
+    },
+    {
+      "id": "summary",
+      "type": "message",
+      "systemMessage": "¡Listo, terminamos! Gracias por tu tiempo.",
+      "next": { "default": null }
+    }
+  ]
+}

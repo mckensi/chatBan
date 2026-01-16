@@ -34,36 +34,6 @@
             endingLineNumber = "28"
             landmarkName = "init()"
             landmarkType = "7">
-            <Locations>
-               <Location
-                  uuid = "C3A2F9E1-1932-403A-A540-1B5C8EE683B4 - 499771460e0f441b"
-                  shouldBeEnabled = "Yes"
-                  ignoreCount = "0"
-                  continueAfterRunningActions = "No"
-                  symbolName = "chatBan.ContentView.init() -&gt; chatBan.ContentView"
-                  moduleName = "chatBan.debug.dylib"
-                  usesParentBreakpointCondition = "Yes"
-                  urlString = "file:///Users/danielmurcia/Documents/chatBan/chatBan/ContentView.swift"
-                  startingColumnNumber = "9223372036854775807"
-                  endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "28"
-                  endingLineNumber = "28">
-               </Location>
-               <Location
-                  uuid = "C3A2F9E1-1932-403A-A540-1B5C8EE683B4 - 499771460e0f441b"
-                  shouldBeEnabled = "Yes"
-                  ignoreCount = "0"
-                  continueAfterRunningActions = "No"
-                  symbolName = "chatBan.ContentView.init() -&gt; chatBan.ContentView"
-                  moduleName = "chatBan.debug.dylib"
-                  usesParentBreakpointCondition = "Yes"
-                  urlString = "file:///Users/danielmurcia/Documents/chatBan/chatBan/ContentView.swift"
-                  startingColumnNumber = "9223372036854775807"
-                  endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "28"
-                  endingLineNumber = "28">
-               </Location>
-            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
       <BreakpointProxy

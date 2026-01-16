@@ -80,6 +80,11 @@ private struct StepDTO: Decodable {
     struct NextDTO: Decodable {
         let `default`: String?
         let byChoiceId: [String: String]?
+        let conditional: [ConditionalNext]?
+        // Navegación condicional simple por nombre de condición
+        let conditionalKey: String?
+        let onTrue: String?
+        let onFalse: String?
     }
 }
 
@@ -88,8 +93,14 @@ private struct StepDTO: Decodable {
 public final class ExampleStepProvider: StepProvider {
     public let startStepId: String
     private let stepsById: [String: Step]
+    private let conditionRegistry: ConditionRegistry?
 
-    public init(jsonFileName: String = "flow_example", bundle: Bundle = .main) throws {
+    public init(
+        jsonFileName: String = "flow_example",
+        bundle: Bundle = .main,
+        conditionRegistry: ConditionRegistry? = nil
+    ) throws {
+        self.conditionRegistry = conditionRegistry
         // Cargar JSON del bundle
         guard let url = bundle.url(forResource: jsonFileName, withExtension: "json") else {
             throw NSError(domain: "ExampleStepProvider", code: 1, userInfo: [NSLocalizedDescriptionKey: "No se encontró \(jsonFileName).json en el bundle"])
@@ -109,7 +120,7 @@ public final class ExampleStepProvider: StepProvider {
         try Self.validateFlow(dto)
 
         self.startStepId = dto.start
-        self.stepsById = try Self.mapSteps(dto.steps)
+        self.stepsById = try Self.mapSteps(dto.steps, conditionRegistry: conditionRegistry)
     }
 
     public func step(for id: String) -> Step? {
@@ -155,6 +166,13 @@ public final class ExampleStepProvider: StepProvider {
                     throw FlowValidationError.invalidByChoiceNextStep(stepId: step.id, choiceId: choiceId, invalidNext: nextId)
                 }
             }
+
+            // Verificar next.conditional
+            if let conditionals = step.next?.conditional {
+                for conditional in conditionals where !conditional.stepId.isEmpty && !uniqueIds.contains(conditional.stepId) {
+                    throw FlowValidationError.invalidNextStep(stepId: step.id, invalidNext: conditional.stepId)
+                }
+            }
         }
 
         // 5. Detectar loops infinitos simples (ciclos sin steps tipo "message" con next == nil)
@@ -196,19 +214,20 @@ public final class ExampleStepProvider: StepProvider {
 
     // MARK: - Mapping
 
-    private static func mapSteps(_ steps: [StepDTO]) throws -> [String: Step] {
+    private static func mapSteps(_ steps: [StepDTO], conditionRegistry: ConditionRegistry?) throws -> [String: Step] {
         var result: [String: Step] = [:]
 
         for dto in steps {
             let kind: PromptKind?
             var responseTransformer: ((Any) -> [String: Any])? = nil
-            var nextResolver: (Any?, FlowContext) -> String? = { _, _ in dto.next?.default }
+            var nextResolver: (Any?, FlowContext, [String: Any]) -> String? = { _, _, _ in dto.next?.default }
 
             switch dto.type {
             case .textInput:
                 let placeholder = dto.payload?.placeholder
                 let kb = mapKeyboard(dto.payload?.keyboard ?? "default")
                 kind = .textInput(placeholder: placeholder, keyboard: kb)
+                nextResolver = Self.buildNextResolver(for: dto, idStringToUUID: [:], conditionRegistry: conditionRegistry)
 
             case .multipleChoice:
                 let allows = dto.payload?.allowsMultiple ?? false
@@ -227,21 +246,12 @@ public final class ExampleStepProvider: StepProvider {
                 }
                 kind = .multipleChoice(choices: choices, allowsMultiple: allows, layout: layout, persistInTimeline: persist)
 
-                // Resolver byChoiceId correctamente usando los ids del JSON
-                if let byChoice = dto.next?.byChoiceId {
-                    nextResolver = { response, _ in
-                        if let selected = response as? UUID,
-                           let idString = idStringToUUID.first(where: { $0.value == selected })?.key,
-                           let nextId = byChoice[idString] {
-                            return nextId
-                        } else if let set = response as? Set<UUID>, let first = set.first,
-                                  let idString = idStringToUUID.first(where: { $0.value == first })?.key,
-                                  let nextId = byChoice[idString] {
-                            return nextId
-                        }
-                        return dto.next?.default
-                    }
-                }
+                // Crear nextResolver que evalúa condiciones, byChoiceId, y default en ese orden
+                nextResolver = Self.buildNextResolver(
+                    for: dto,
+                    idStringToUUID: idStringToUUID,
+                    conditionRegistry: conditionRegistry
+                )
 
                 // Transformer: además de storeAs (UUID), guardar "<storeAs>Title" y "<storeAs>Id"
                 if let storeKey = dto.storeAs {
@@ -273,9 +283,11 @@ public final class ExampleStepProvider: StepProvider {
                     return nil
                 }()
                 kind = .date(range: range)
+                nextResolver = Self.buildNextResolver(for: dto, idStringToUUID: [:], conditionRegistry: conditionRegistry)
 
             case .message:
                 kind = nil
+                nextResolver = Self.buildNextResolver(for: dto, idStringToUUID: [:], conditionRegistry: conditionRegistry)
             }
 
             let step = Step(
@@ -304,6 +316,66 @@ public final class ExampleStepProvider: StepProvider {
         switch raw.lowercased() {
         case "grid": return .grid(columns: 2)
         default: return .list
+        }
+    }
+
+    private static func buildNextResolver(
+        for dto: StepDTO,
+        idStringToUUID: [String: UUID],
+        conditionRegistry: ConditionRegistry?
+    ) -> (Any?, FlowContext, [String: Any]) -> String? {
+        return { response, context, externalContext in
+            // 1. Evaluar condición por nombre (conditionalKey) - prioridad más alta
+            if let conditionalKey = dto.next?.conditionalKey,
+               let onTrue = dto.next?.onTrue,
+               let onFalse = dto.next?.onFalse,
+               let registry = conditionRegistry {
+                let result = registry.evaluate(conditionalKey, context: context, externalContext: externalContext)
+                return result ? onTrue : onFalse
+            }
+
+            // 2. Evaluar condiciones declarativas (conditional array)
+            if let conditionals = dto.next?.conditional {
+                for conditional in conditionals {
+                    // Evaluar condición simple
+                    if let condition = conditional.condition {
+                        if ConditionEvaluator.evaluate(
+                            condition: condition,
+                            context: context,
+                            externalContext: externalContext
+                        ) {
+                            return conditional.stepId
+                        }
+                    }
+
+                    // Evaluar condiciones compuestas (AND/OR)
+                    if let conditions = conditional.conditions {
+                        if ConditionEvaluator.evaluate(
+                            conditions: conditions,
+                            context: context,
+                            externalContext: externalContext
+                        ) {
+                            return conditional.stepId
+                        }
+                    }
+                }
+            }
+
+            // 3. Evaluar byChoiceId (para compatibilidad con lógica existente)
+            if let byChoice = dto.next?.byChoiceId {
+                if let selected = response as? UUID,
+                   let idString = idStringToUUID.first(where: { $0.value == selected })?.key,
+                   let nextId = byChoice[idString] {
+                    return nextId
+                } else if let set = response as? Set<UUID>, let first = set.first,
+                          let idString = idStringToUUID.first(where: { $0.value == first })?.key,
+                          let nextId = byChoice[idString] {
+                    return nextId
+                }
+            }
+
+            // 4. Fallback al default
+            return dto.next?.default
         }
     }
 }

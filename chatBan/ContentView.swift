@@ -25,9 +25,36 @@ struct ContentView: View {
         // Build engine: usa StepEngine si flow_example.json existe en el bundle;
         // si no, cae al ExampleInvestmentFlowEngine.
         let engine: ChatEngine
-        if let provider = try? ExampleStepProvider(jsonFileName: "flow_example", bundle: .main) {
+
+        // Crear y configurar ConditionRegistry
+        let conditionRegistry = ConditionRegistry()
+        conditionRegistry.registerBuiltInConditions()
+
+        // Registrar condiciones personalizadas de tu app
+        conditionRegistry.register("isLongTermInvestment") { context, _ in
+            guard let startDate = context["startDate", as: Date.self] else { return false }
+            let oneYearFromNow = Calendar.current.date(byAdding: .year, value: 1, to: Date()) ?? Date()
+            return startDate > oneYearFromNow
+        }
+
+        conditionRegistry.register("isHighValueInvestment") { context, _ in
+            guard let amountString = context["amount", as: String.self],
+                  let amount = Double(amountString) else { return false }
+            return amount > 100000
+        }
+
+        if let provider = try? ExampleStepProvider(jsonFileName: "flow_example", bundle: .main, conditionRegistry: conditionRegistry) {
             print("Usando StepEngine con JSON")
-            engine = StepEngine(provider: provider)
+
+            // Ejemplo de contexto externo (normalmente vendría del backend o configuración)
+            let externalContext: [String: Any] = [
+                "hasActiveAccount": true,
+                "countryCode": "CO",
+                "userTier": "premium",
+                "featureFlags": ["multiSelect": true, "advancedOptions": false]
+            ]
+
+            engine = StepEngine(provider: provider, externalContext: externalContext, conditionRegistry: conditionRegistry)
         } else {
             print("Cayendo a ExampleInvestmentFlowEngine")
             engine = ExampleInvestmentFlowEngine()

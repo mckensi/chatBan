@@ -1,0 +1,147 @@
+{
+  "start": "askAge",
+  "steps": [
+    {
+      "id": "askAge",
+      "type": "textInput",
+      "systemMessage": "¿Cuál es tu edad?",
+      "storeAs": "age",
+      "payload": {
+        "placeholder": "Tu edad",
+        "keyboard": "numberPad"
+      },
+      "next": {
+        "conditional": [
+          {
+            "condition": {
+              "field": "age",
+              "operator": "lessThan",
+              "value": 18
+            },
+            "stepId": "minorMessage"
+          },
+          {
+            "condition": {
+              "field": "age",
+              "operator": "greaterThanOrEqual",
+              "value": 18
+            },
+            "stepId": "askInvestmentGoal"
+          }
+        ],
+        "default": "errorAge"
+      }
+    },
+    {
+      "id": "minorMessage",
+      "type": "message",
+      "systemMessage": "Lo sentimos, debes ser mayor de 18 años para continuar.",
+      "next": { "default": null }
+    },
+    {
+      "id": "errorAge",
+      "type": "message",
+      "systemMessage": "Por favor ingresa una edad válida.",
+      "next": { "default": "askAge" }
+    },
+    {
+      "id": "askInvestmentGoal",
+      "type": "multipleChoice",
+      "systemMessage": "¿Cuál es tu objetivo de inversión?",
+      "storeAs": "investmentGoal",
+      "payload": {
+        "allowsMultiple": false,
+        "layout": "list",
+        "persistInTimeline": true,
+        "choices": [
+          { "id": "00000000-0000-0000-0000-000000000001", "title": "Retiro" },
+          { "id": "00000000-0000-0000-0000-000000000002", "title": "Comprar casa" },
+          { "id": "00000000-0000-0000-0000-000000000003", "title": "Educación" },
+          { "id": "00000000-0000-0000-0000-000000000004", "title": "Viaje" }
+        ]
+      },
+      "next": { "default": "askAmount" }
+    },
+    {
+      "id": "askAmount",
+      "type": "textInput",
+      "systemMessage": "¿Cuánto quieres invertir?",
+      "storeAs": "amount",
+      "payload": {
+        "placeholder": "Monto en USD",
+        "keyboard": "numberPad"
+      },
+      "next": {
+        "conditional": [
+          {
+            "conditions": {
+              "operator": "and",
+              "rules": [
+                { "field": "age", "operator": "greaterThan", "value": 30 },
+                { "field": "amount", "operator": "greaterThan", "value": 100000 }
+              ]
+            },
+            "stepId": "premiumFlow"
+          },
+          {
+            "condition": {
+              "field": "amount",
+              "operator": "lessThan",
+              "value": 10000
+            },
+            "stepId": "basicFlow"
+          }
+        ],
+        "default": "standardFlow"
+      }
+    },
+    {
+      "id": "premiumFlow",
+      "type": "message",
+      "systemMessage": "¡Excelente! Te dirigiremos a nuestro programa Premium con asesoría personalizada.",
+      "next": {
+        "conditional": [
+          {
+            "condition": {
+              "field": "external.hasActiveAccount",
+              "operator": "equals",
+              "value": true
+            },
+            "stepId": "existingCustomerPremium"
+          }
+        ],
+        "default": "newCustomerPremium"
+      }
+    },
+    {
+      "id": "existingCustomerPremium",
+      "type": "message",
+      "systemMessage": "Como cliente existente, tendrás beneficios adicionales.",
+      "next": { "default": "summary" }
+    },
+    {
+      "id": "newCustomerPremium",
+      "type": "message",
+      "systemMessage": "Bienvenido a nuestro programa Premium. Un asesor te contactará pronto.",
+      "next": { "default": "summary" }
+    },
+    {
+      "id": "basicFlow",
+      "type": "message",
+      "systemMessage": "Perfecto para comenzar. Te recomendamos nuestro plan básico.",
+      "next": { "default": "summary" }
+    },
+    {
+      "id": "standardFlow",
+      "type": "message",
+      "systemMessage": "Tu perfil califica para nuestro plan estándar.",
+      "next": { "default": "summary" }
+    },
+    {
+      "id": "summary",
+      "type": "message",
+      "systemMessage": "¡Gracias! Hemos registrado tu información.",
+      "next": { "default": null }
+    }
+  ]
+}

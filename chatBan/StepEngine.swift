@@ -25,12 +25,22 @@ public final class StepEngine: ChatEngine {
     private var currentStepId: String?
     // Contexto de respuestas acumuladas por clave storeAs (type-safe)
     private var context: FlowContext = FlowContext()
+    // Contexto externo (datos del backend, configuración, flags, etc.)
+    public var externalContext: [String: Any] = [:]
+    // Registry de condiciones personalizadas
+    public let conditionRegistry: ConditionRegistry
 
     // Buffer de mensajes "message" intermedios para que el VM los añada al timeline
     private var intermediateMessages: [String] = []
 
-    public init(provider: StepProvider) {
+    public init(
+        provider: StepProvider,
+        externalContext: [String: Any] = [:],
+        conditionRegistry: ConditionRegistry = ConditionRegistry()
+    ) {
         self.provider = provider
+        self.externalContext = externalContext
+        self.conditionRegistry = conditionRegistry
     }
 
     // Permite al VM drenar los mensajes intermedios y mostrarlos en el timeline
@@ -66,7 +76,7 @@ public final class StepEngine: ChatEngine {
             for (k, v) in extras { context[k] = v }
         }
 
-        let nextId = step.nextStepId(value, context)
+        let nextId = step.nextStepId(value, context, externalContext)
         currentStepId = nextId
 
         return advanceThroughMessageOnlySteps()
@@ -84,7 +94,7 @@ public final class StepEngine: ChatEngine {
                 if let msg = interpolate(step.systemMessage, with: context) {
                     intermediateMessages.append(msg)
                 }
-                let nextId = step.nextStepId(nil, context)
+                let nextId = step.nextStepId(nil, context, externalContext)
                 currentStepId = nextId
                 if nextId == nil {
                     // Era un mensaje final

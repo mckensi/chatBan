@@ -48,9 +48,10 @@ public struct Step {
     public let storeAs: String? // clave para guardar la respuesta en el contexto
     // Transforma la respuesta cruda en pares clave-valor adicionales a guardar en el contexto (opcional)
     public let responseTransformer: ((_ response: Any) -> [String: Any])?
-    // Estrategia para decidir el siguiente paso. Recibe el valor de respuesta (si hubo)
-    // y el contexto acumulado (respuestas previas), y devuelve el id del siguiente paso o nil si terminó.
-    public let nextStepId: (_ response: Any?, _ context: FlowContext) -> String?
+    // Estrategia para decidir el siguiente paso. Recibe el valor de respuesta (si hubo),
+    // el contexto acumulado (respuestas previas), y el contexto externo (datos externos)
+    // y devuelve el id del siguiente paso o nil si terminó.
+    public let nextStepId: (_ response: Any?, _ context: FlowContext, _ externalContext: [String: Any]) -> String?
 
     public init(
         id: String,
@@ -58,7 +59,7 @@ public struct Step {
         promptKind: PromptKind?,
         storeAs: String?,
         responseTransformer: ((_ response: Any) -> [String: Any])? = nil,
-        nextStepId: @escaping (_ response: Any?, _ context: FlowContext) -> String?
+        nextStepId: @escaping (_ response: Any?, _ context: FlowContext, _ externalContext: [String: Any]) -> String?
     ) {
         self.id = id
         self.systemMessage = systemMessage

@@ -45,7 +45,11 @@
             "id": "askAmountResponse",
             "type": "message",
             "systemMessage": "Rendimiento es la ganancia o perdida que puedes obtener en una inversion.\nNivel de riesgo es la variacion de ese rendimiento, donde tu dinero puede aumentar o disminuir.\nLiquidez es la facilidad para tener tu dinero de vuelta",
-            "next": { "default": "lastQuestionMessage" }
+            "next": {
+                "conditionalKey": "isLongTermInvestment",
+                "onTrue": "lastQuestionMessage",
+                "onFalse": "summary"
+            }
         },
         {
             "id": "lastQuestionMessage",
@@ -60,11 +64,11 @@
             "storeAs": "investmentType",
             "payload": {
                 "allowsMultiple": false,
-                "layout": "List",
+                "layout": "list",
                 "persistInTimeline": true,
                 "choices": [
                     { "id": "1", "title": "Llave" },
-                    { "id": "2", "title": "Disponible"},
+                    { "id": "2", "title": "Disponible" }
                 ]
             },
             "next": { "default": "summary" }
@@ -74,6 +78,6 @@
             "type": "message",
             "systemMessage": "Listo terminamos",
             "next": { "default": null }
-        },
+        }
     ]
 }
