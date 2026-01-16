@@ -1,0 +1,79 @@
+{
+    "start": "investTarget",
+    "steps": [
+        {
+            "id": "investTarget",
+            "type": "multipleChoice",
+            "systemMessage": "¿Cual es tu proyecto?",
+            "storeAs": "investTarget",
+            "payload": {
+                "allowsMultiple": false,
+                "layout": "grid",
+                "persistInTimeline": true,
+                "choices": [
+                    { "id": "00000000-0000-0000-0000-000000000101", "title": "Carro",   "icon": "car.fill" },
+                    { "id": "00000000-0000-0000-0000-000000000102", "title": "Casa",    "icon": "house.fill" },
+                    { "id": "00000000-0000-0000-0000-000000000103", "title": "Fondo",   "icon": "chart.bar.fill" },
+                    { "id": "00000000-0000-0000-0000-000000000104", "title": "Estudio", "icon": "book.fill" }
+                ]
+            },
+            "next": { "default": "askStartDate" }
+        },
+        {
+            "id": "askStartDate",
+            "type": "date",
+            "systemMessage": "¿Cuando quieres cumplirlo?",
+            "storeAs": "startDate",
+            "payload": { "range": null },
+            "next": { "default": "dateResponse" }
+        },
+        {
+            "id": "dateResponse",
+            "type": "message",
+            "systemMessage": "Este es el horizonte de inversion o plazo y nos ayuda a saber cuando quieres cumplir tu proyecto y cuanto tiempo puedes mantener tu dinero invertido",
+            "next": { "default": "askAmount" }
+        },
+        {
+            "id": "askAmount",
+            "type": "textInput",
+            "systemMessage": "¿Que monto aproximado necesitas para tu proyecto?",
+            "storeAs": "amount",
+            "payload": { "placeholder": "Monto", "keyboard": "numeric" },
+            "next": { "default": "askAmountResponse" }
+        },
+        {
+            "id": "askAmountResponse",
+            "type": "message",
+            "systemMessage": "Rendimiento es la ganancia o perdida que puedes obtener en una inversion.\nNivel de riesgo es la variacion de ese rendimiento, donde tu dinero puede aumentar o disminuir.\nLiquidez es la facilidad para tener tu dinero de vuelta",
+            "next": { "default": "lastQuestionMessage" }
+        },
+        {
+            "id": "lastQuestionMessage",
+            "type": "message",
+            "systemMessage": "Vamos con la ultima pregunta!",
+            "next": { "default": "investmentType" }
+        },
+        {
+            "id": "investmentType",
+            "type": "multipleChoice",
+            "systemMessage": "¿Como te gustaria mantener tu dinero invertido?",
+            "storeAs": "investmentType",
+            "payload": {
+                "allowsMultiple": false,
+                "layout": "grid",
+                "persistInTimeline": true,
+                "choices": [
+                    { "id": "1", "title": "Llave",   "icon": "car.fill" },
+                    { "id": "2", "title": "Disponible",    "icon": "house.fill" },
+                ]
+            },
+            "next": { "default": "summary" }
+        },
+        {
+            "id": "summary",
+            "type": "message",
+            "systemMessage": "Listo terminamos",
+            "next": { "default": null }
+        },
+    ]
+}
